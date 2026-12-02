@@ -1,0 +1,27 @@
+WIRING (low voltage only: LED and 5V fan)
+
+You need: ESP32 dev board, USB cable, breadboard, jumper wires,
+1 LED, 1 resistor (220 ohm), 5V relay module, 5V mini fan.
+
+LIGHT (LED)
+  ESP32 GPIO 23 -> 220 ohm resistor -> LED long leg (+)
+  LED short leg (-) -> ESP32 GND
+
+RELAY MODULE
+  Relay VCC -> ESP32 VIN (5V)
+  Relay GND -> ESP32 GND
+  Relay IN  -> ESP32 GPIO 22
+
+FAN (switched by the relay)
+  ESP32 VIN (5V) -> relay COM
+  Relay NO       -> fan red wire (+)
+  Fan black wire (-) -> ESP32 GND
+
+POWER: plug the ESP32 into USB (laptop, charger or power bank).
+If the ESP32 restarts when the fan starts, power the fan from a
+separate 5V supply and join its GND to the ESP32 GND.
+
+SAFETY
+  - Never connect this to 230V hostel wiring.
+  - Ask your faculty or lab technician to check the wires before power ON.
+  - Switch off before changing any wire.
