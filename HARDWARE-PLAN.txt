@@ -1,0 +1,38 @@
+HOSTEL POWER — HARDWARE PLAN (NEXT STAGE)
+
+STATUS: NOT CONNECTED YET
+The current ringtone-enabled app remains the software version. This document describes the planned low-voltage hardware proof of concept. Nothing in this package controls physical appliances yet.
+
+PLANNED WORKING FLOW
+1. The student uses the existing Hostel Power screen to request Light ON/OFF or Fan ON/OFF.
+2. After integration, the app sends that command through Wi-Fi to an ESP32.
+3. The ESP32 operates a suitable low-voltage driver module.
+4. The driver controls a small LED (light model) and a 5V mini DC fan (fan model).
+5. An LDR observes whether the demo LED is glowing. An SW-420 detects vibration from the demo fan.
+6. The ESP32 sends the sensor readings back to the app, which can then show the demo hardware feedback.
+
+PLANNED PARTS
+- ESP32 development board
+- Low-voltage driver module suitable for the selected LED and 5V fan
+- LDR sensor module
+- SW-420 vibration sensor module
+- LED with resistor
+- 5V mini DC fan
+- Breadboard and jumper wires
+- 5V USB power supply
+
+BUILD IN THIS ORDER
+A. Make the LED turn on and off safely from the ESP32.
+B. Make the mini fan turn on and off from the ESP32 using the correct low-voltage driver.
+C. Read the LDR and vibration sensor outputs.
+D. Add Wi-Fi commands from the app to the ESP32.
+E. Add ESP32 feedback back to the app and test the whole flow.
+
+WHAT THIS DOES NOT DO
+- It does not connect to hostel 230V lights or fans.
+- It does not measure real appliance current.
+- The LDR and SW-420 provide only simple demonstration feedback.
+- It does not include the ESP32 firmware or live app-hardware messaging yet.
+
+SAFETY
+Use only a low-voltage LED and 5V demonstration fan for the beginner prototype. Do not wire the ESP32, breadboard, or student-built circuits to hostel mains power. Any real building electrical installation must be designed and completed by a qualified electrician using properly rated, isolated equipment.
