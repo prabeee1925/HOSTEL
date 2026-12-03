@@ -1,5 +1,5 @@
 // Service worker: makes the app work offline and handles taps on notifications
-const CACHE = "hostel-power-github-pages-web-v6-firebase-fixed";
+const CACHE = "hostel-power-github-pages-web-v8-admin-alerts";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./firebase-config.js", "./hostel_classic.wav", "./hostel_digital.wav", "./hostel_double_chime.wav", "./hostel_gentle.wav", "./hostel_custom.wav"];
 
 self.addEventListener("install", e => {
@@ -39,7 +39,10 @@ self.addEventListener("notificationclick", e => {
           return c.focus();
         }
       }
-      return self.clients.openWindow("./index.html" + (quick ? "#quickoff" : ""));
+      const target = e.notification.data && e.notification.data.url
+        ? e.notification.data.url
+        : ("./index.html" + (quick ? "#quickoff" : ""));
+      return self.clients.openWindow(target);
     })
   );
 });

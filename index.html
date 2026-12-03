@@ -205,6 +205,11 @@ details ul{line-height:1.65}
 .hardware-safety{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--bd);font-size:.74rem;line-height:1.5;color:var(--mut)}
 @media(max-width:720px){.hardware-flow{grid-template-columns:1fr;gap:5px}.hardware-node{min-height:66px}.hardware-arrow{transform:rotate(90deg);line-height:1.1}}
 
+
+.admin-alert-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px;padding:14px 15px;border:1px solid var(--bd);border-radius:16px;background:linear-gradient(125deg,var(--card),var(--bg))}
+.admin-alert-copy{min-width:200px;flex:1}.admin-alert-copy strong{display:block;font-size:.95rem}.admin-alert-copy p{margin:4px 0 0;color:var(--mut);font-size:.82rem;line-height:1.45}.admin-alert-panel button{width:auto;min-width:170px;margin:0;padding:10px 14px}
+.admin-alert-panel .admin-permission-state{font-size:.78rem;font-weight:800;margin-top:5px}.admin-permission-state.good{color:var(--ok)}.admin-permission-state.bad{color:var(--bad)}.admin-permission-state.warn{color:var(--warn)}
+
 </style>
 </head>
 <body>
@@ -238,6 +243,7 @@ details ul{line-height:1.65}
 <li>The admin (warden) sees each room as: <b>All OFF</b> (done), <b>Waiting</b> (not time yet), <b>Still ON</b> (you said something is ON) or <b>Not confirmed</b> (time is over and nothing was marked).</li>
 <li><b>Already switched OFF but forgot to mark it?</b> Press the green button <b>“I already switched both OFF”</b>. It is on your status box and on the alarm message.</li>
 <li><b>Room sharing:</b> ON is recorded under the student who turned it ON. When any member marks an appliance OFF, every member in that room sees it as OFF. The warden can mark the whole room OFF after checking it.</li>
+<li><b>Admin alerts:</b> When the admin is signed in and has allowed notifications, the dashboard sends a phone notification whenever a room appliance changes to ON. For alerts while the admin app/site is fully closed, a separate server push service is required and is not configured in this version.</li>
 <li><b>Hardware status:</b> The Hardware Integration section below shows the planned ESP32 connection. It is not connected yet; until then, ON/OFF choices are software records only.</li>
 <li>The browser-only website cannot guarantee locked-screen alarms. Use the installed Android/iPhone app and allow notifications; Android also needs the Alarms & reminders permission for exact timing.</li>
 </ul>
@@ -342,6 +348,16 @@ details ul{line-height:1.65}
 </div>
 <div class="card hide" id="dash">
 <h2>Hostel dashboard</h2>
+
+<div class="admin-alert-panel" id="adminAlertPanel">
+  <div class="admin-alert-copy">
+    <strong>🔔 Room appliance alerts</strong>
+    <p>Get a phone notification when any room's light or fan is reported ON. Keep the admin dashboard signed in to receive live alerts.</p>
+    <div class="admin-permission-state warn" id="adminNotifStatus" aria-live="polite">Checking notification permission…</div>
+  </div>
+  <button class="sec" id="adminNotifButton" type="button" onclick="enableAdminNotifications()">Enable admin alerts</button>
+</div>
+
 <div class="stats">
 <div class="stat"><b id="sTotal">0</b>Rooms</div>
 <div class="stat"><b id="sOk">0</b>All OFF</div>
@@ -452,6 +468,8 @@ const MAX_ROOM_MEMBERS=10; // supports rooms with up to 10 students
 const roomKeyOf=k=>String(k).includes("::")?String(k).split("::",1)[0]:norm(String(k));
 /* ---------- shared online database (Firebase Firestore) ---------- */
 let db=null,cloudReady=false,meLoaded=false,unsubMe=null,unsubAdmin=null,adminListening=false;
+let adminAlertBusy=new Set();
+let adminPermissionChecked=false,adminPermissionGranted=false;
 const CLOUD=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.projectId&&!/PASTE/.test(window.FIREBASE_CONFIG.projectId);
 const docId=k=>"r_"+encodeURIComponent(k);
 const clean=s=>JSON.parse(JSON.stringify(s));
@@ -583,7 +601,7 @@ function adminListen(on){
       roomAppliances={};
       snap.docs.forEach(d=>{const data=d.data(),rk=data.roomKey||norm(data.room||decodeURIComponent(d.id.slice(2)));roomAppliances[rk]=appliancesFromRoom(data,rk)});
       students=snap.docs.flatMap(d=>membersFromRoom(d.data(),d.data().roomKey||norm(d.data().room||decodeURIComponent(d.id.slice(2)))));meLoaded=true;
-      renderStudent(false);if(adminOn)renderAdmin();
+      renderStudent(false);if(adminOn){renderAdmin();notifyAdminForCurrentOnRooms();}
     },cloudFail);
   }else{meLoaded=false;students=[];listenMe();renderStudent(true)}
 }
@@ -775,18 +793,109 @@ function updateNotifUI(){
     btn.textContent="Enable / check phone alarms";btn.classList.remove("hide");
     if(install)install.classList.add("hide");
   }else{
-    st.textContent="You are using the browser version. It cannot guarantee alarms while the app is closed or the phone is locked.";
-    btn.textContent="Native alarms require the Android/iPhone app";btn.classList.add("hide");
+    st.textContent=("Notification" in window&&Notification.permission==="granted"?"✅ Browser notifications are enabled. ":"Browser notifications are not enabled yet. ")+"Admin alerts work while the dashboard is open; reliable locked-screen leaving alarms require the installed Android/iPhone app.";
+    btn.textContent="Enable notifications on this phone";btn.classList.remove("hide");
     if(install&&installEvt)install.classList.remove("hide");else if(install)install.classList.add("hide");
   }
 }
+async function requestSystemNotificationPermission(role="student"){
+  // OS/browser permissions cannot be silently auto-granted. Ask immediately from the
+  // registration/login button gesture so the prompt appears at the natural setup point.
+  try{
+    if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative){
+      const result=await window.HostelNativeReminders.requestDisplayPermission();
+      if(role==="admin"){
+        adminPermissionChecked=true;adminPermissionGranted=!!result.ok;
+        updateAdminNotificationUI(result.ok,result.message||"");
+      }
+      return !!result.ok;
+    }
+    if(!("Notification" in window)){
+      if(role==="admin")updateAdminNotificationUI(false,"This browser does not support system notifications.");
+      return false;
+    }
+    let permission=Notification.permission;
+    if(permission==="default") permission=await Notification.requestPermission();
+    const ok=permission==="granted";
+    if(role==="admin"){
+      adminPermissionChecked=true;adminPermissionGranted=ok;
+      updateAdminNotificationUI(ok,ok?"Notifications are enabled on this device.":permission==="denied"?"Notifications are blocked. Allow them in this site's browser settings.":"Choose Allow when your browser asks.");
+    }
+    return ok;
+  }catch(e){
+    if(role==="admin"){
+      adminPermissionChecked=true;adminPermissionGranted=false;
+      updateAdminNotificationUI(false,"Could not request notification permission. Check this app's phone/browser settings.");
+    }
+    return false;
+  }
+}
+function adminNotificationAllowed(){
+  if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative)return adminPermissionChecked&&adminPermissionGranted;
+  return "Notification" in window && Notification.permission==="granted";
+}
+function updateAdminNotificationUI(granted,message=""){
+  const st=$("adminNotifStatus"),btn=$("adminNotifButton");
+  if(!st||!btn)return;
+  if(granted){st.textContent=message||"✅ Admin notifications are allowed on this device.";st.className="admin-permission-state good";btn.textContent="Notifications enabled";btn.disabled=true;}
+  else{st.textContent=message||("Notification status: "+(("Notification" in window)?Notification.permission:"not supported")+". Allow alerts to get room ON notifications.");st.className="admin-permission-state warn";btn.textContent="Enable / check admin alerts";btn.disabled=false;}
+}
+async function showAdminSystemNotification(title,body,tag){
+  try{
+    if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative){
+      const r=await window.HostelNativeReminders.notifyNow(title,body,tag);
+      return !!(r&&r.ok);
+    }
+    if(!( "Notification" in window) || Notification.permission!=="granted")return false;
+    if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
+      const reg=await navigator.serviceWorker.ready;
+      await reg.showNotification(title,{body,icon:"icon-192.png",badge:"icon-192.png",tag,renotify:true,requireInteraction:true,data:{url:"./#admin"}});
+    }else{
+      const n=new Notification(title,{body,tag});
+      n.onclick=()=>{window.focus();n.close()};
+    }
+    return true;
+  }catch(e){return false;}
+}
+function adminAlertStorageKey(roomKey,item){return "hostelAdminOnAlert:"+roomKey+":"+item;}
+async function notifyAdminForCurrentOnRooms(){
+  if(!adminOn||!adminListening||!adminNotificationAllowed())return;
+  for(const [rk,ap] of Object.entries(roomAppliances)){
+    const member=students.find(s=>(s.roomKey||norm(s.room))===rk);
+    const room=(member&&member.room)||rk;
+    for(const item of ["light","fan"]){
+      const state=ap&&ap[item];
+      const storageKey=adminAlertStorageKey(rk,item);
+      if(!state||state.state!=="ON") { store.del(storageKey); continue; }
+      const eventToken=[state.date||ap.date||today(),state.at||0,state.byKey||"",state.byName||""].join("|");
+      if(store.get(storageKey,"")===eventToken||adminAlertBusy.has(storageKey))continue;
+      const label=item==="light"?"Light":"Fan";
+      const actor=state.byName||"A student";
+      adminAlertBusy.add(storageKey);
+      try{
+        const sent=await showAdminSystemNotification("Hostel Power · Room "+room,label+" is ON. Reported by "+actor+". Please check this room.","hostel-admin-"+rk+"-"+item);
+        if(sent)store.set(storageKey,eventToken);
+      }finally{adminAlertBusy.delete(storageKey);}
+    }
+  }
+}
+async function enableAdminNotifications(){
+  const granted=await requestSystemNotificationPermission("admin");
+  updateAdminNotificationUI(granted,granted?"✅ Admin alerts are enabled. Current rooms will be checked now.":"Allow notifications in the permission prompt or in this site's device/browser settings.");
+  if(granted){
+    await showAdminSystemNotification("Hostel Power admin alerts enabled","You will be notified when a room appliance is reported ON.","hostel-admin-test");
+    await notifyAdminForCurrentOnRooms();
+  }
+}
+
 async function enableNotifications(){
   const box=$("nativeAlarmMsg");
   if(!window.HostelNativeReminders||!window.HostelNativeReminders.isNative){
-    if(box)box.textContent="Please install the Android/iPhone app build. Browser notifications are not a dependable background alarm.";
+    const ok=await requestSystemNotificationPermission("student");
+    if(box)box.textContent=ok?"✅ Notifications are enabled. The website can show alerts while it is open; reliable locked-screen leaving alarms require the installed Android/iPhone app.":"Please allow notifications in the browser/phone settings. If permission was previously blocked, open this site's settings and enable notifications.";
     updateNotifUI();return;
   }
-  if(box)box.textContent="Checking notification permissions…";
+  if(box)box.textContent="Checking notification and alarm permissions…";
   try{
     const result=await window.HostelNativeReminders.enable();
     if(!result.ok){if(box)box.textContent=result.message||"Please allow notifications in phone settings.";return}
@@ -824,6 +933,8 @@ function say(id,text,c){const el=$(id);el.textContent=text;el.className="msg "+(
 async function register(){
   const name=$("name").value.trim(),raw=$("room").value.trim(),rk=norm(raw);
   if(!name||!rk){say("regMsg","Please enter both your name and your room number.","bad");return}
+  // Begin the permission request from this user tap; a user must approve the OS prompt.
+  requestSystemNotificationPermission("student").catch(()=>{});
   if(!cloudReady){say("regMsg","Not connected to the shared database yet. Wait a few seconds and try again.","bad");return}
   const s=newStudent(name,raw),ref=db.collection("rooms").doc(docId(rk));
   try{
@@ -860,6 +971,8 @@ async function findRoomMembers(){
   say("loginMsg",members.length+" registered member"+(members.length===1?"":"s")+" found. Select your name; this phone will remember you.","ok");
 }
 async function login(key){
+  // Prompt at the moment the student chooses their saved profile.
+  requestSystemNotificationPermission("student").catch(()=>{});
   if(typeof key!=="string"||!key.includes("::")){say("loginMsg","First enter your room number and select your registered name.","bad");return}
   if(!cloudReady){say("loginMsg","Not connected to the shared database yet. Wait a few seconds and try again.","bad");return}
   const rk=roomKeyOf(key);
@@ -879,6 +992,9 @@ function logout(){if(window.HostelNativeReminders&&window.HostelNativeReminders.
 
 async function setTime(){
   unlockAudio();keepAwake();
+  // On the web build, saving a leaving time is the natural user gesture to ask for notifications.
+  // The native build requests notification + exact-alarm access below.
+  if(!(window.HostelNativeReminders&&window.HostelNativeReminders.isNative))requestSystemNotificationPermission("student").catch(()=>{});
   const s=find(me),t=$("leaveTime").value;
   if(!s)return;
   if(!t){say("timeMsg","Please pick a time first.","bad");return}
@@ -890,6 +1006,8 @@ async function setTime(){
   s.lastNag=clock().getTime();
   save(s);
   if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative){
+    const permissions=await window.HostelNativeReminders.enable();
+    if(!permissions.ok){say("timeMsg","Time saved, but alarms are not fully enabled. "+(permissions.message||"Allow notifications and Alarms & reminders, then save the time again."),"warn");renderStudent(false);return;}
     const scheduled=await window.HostelNativeReminders.schedule(s);
     if(scheduled.ok&&roomHasBothOff(s))await window.HostelNativeReminders.cancelToday(s.key);
     if(scheduled.ok)say("timeMsg","Saved. Phone reminders are scheduled: 5 minutes before, at "+t+", then every 2 minutes up to 5 times.","ok");
@@ -1044,7 +1162,7 @@ function initAdmin(){
   $("pinTitle").textContent=has?"Admin login":"Create an admin PIN (4 to 12 digits)";
   $("pinCard").classList.toggle("hide",adminOn);
   $("dash").classList.toggle("hide",!adminOn);
-  if(adminOn)renderAdmin();
+  if(adminOn){renderAdmin();const granted=adminNotificationAllowed();updateAdminNotificationUI(granted,granted?"✅ Admin notifications are allowed on this device.":"Enable admin alerts to be notified when a room appliance is ON.");}
 }
 function adminLogin(){
   const p=$("pin").value.trim(),saved=store.get("hostelPin","");
@@ -1053,7 +1171,14 @@ function adminLogin(){
     store.set("hostelPin",p);adminOn=true;
   }else if(p===saved)adminOn=true;
   else{say("pinMsg","Wrong PIN.","bad");return}
-  $("pin").value="";say("pinMsg","","");adminListen(true);initAdmin();
+  $("pin").value="";say("pinMsg","","");
+  // Ask the warden for notification permission immediately after a successful PIN entry.
+  const permissionTask=requestSystemNotificationPermission("admin");
+  adminListen(true);initAdmin();
+  Promise.resolve(permissionTask).then(granted=>{
+    updateAdminNotificationUI(granted,granted?"✅ Admin alerts are enabled on this device.":"Enable admin alerts below to receive room ON notifications.");
+    if(granted)notifyAdminForCurrentOnRooms();
+  });
 }
 function logoutAdmin(){adminOn=false;adminListen(false);initAdmin()}
 
