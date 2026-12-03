@@ -181,6 +181,12 @@ details ul{line-height:1.65}
 .sound-controls button{flex:0 0 116px;width:116px;margin:6px 0;white-space:nowrap}
 @media(max-width:420px){.sound-controls{flex-wrap:wrap}.sound-controls button{flex:1 1 100%;width:100%}}
 
+.custom-sound-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
+.custom-sound-box input[type=file]{display:block;width:100%;margin:8px 0;padding:10px;background:var(--field,var(--card));border:1px solid var(--bd);border-radius:12px;color:var(--txt)}
+.custom-sound-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.custom-sound-actions button{flex:1 1 130px}
+.custom-sound-name{font-size:.86rem;font-weight:750;overflow-wrap:anywhere;margin:6px 0}
+
 
 /* ---------- hardware integration plan: intentionally not connected yet ---------- */
 .hardware-card{overflow:hidden;border:1px dashed color-mix(in srgb,var(--pri) 45%,var(--bd));background:linear-gradient(145deg,color-mix(in srgb,var(--chip) 65%,var(--card)),var(--card))}
@@ -208,6 +214,17 @@ details ul{line-height:1.65}
 .admin-alert-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px;padding:14px 15px;border:1px solid var(--bd);border-radius:16px;background:linear-gradient(125deg,var(--card),var(--bg))}
 .admin-alert-copy{min-width:200px;flex:1}.admin-alert-copy strong{display:block;font-size:.95rem}.admin-alert-copy p{margin:4px 0 0;color:var(--mut);font-size:.82rem;line-height:1.45}.admin-alert-panel button{width:auto;min-width:170px;margin:0;padding:10px 14px}
 .admin-alert-panel .admin-permission-state{font-size:.78rem;font-weight:800;margin-top:5px}.admin-permission-state.good{color:var(--ok)}.admin-permission-state.bad{color:var(--bad)}.admin-permission-state.warn{color:var(--warn)}
+
+
+/* Clear, dedicated admin sign-in panel */
+.admin-login-card{max-width:540px;margin:20px auto 24px;padding:clamp(22px,4vw,32px);text-align:left;border:1px solid color-mix(in srgb,var(--pri) 24%,var(--bd));background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--pri) 5%,var(--card)));}
+.admin-login-top{display:flex;align-items:center;gap:12px;margin-bottom:15px}
+.admin-login-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border-radius:15px;background:color-mix(in srgb,var(--pri) 12%,var(--card));font-size:1.45rem}
+.admin-login-kicker{font-size:.72rem;letter-spacing:.13em;font-weight:850;color:var(--pri)}
+.admin-login-card h2{margin:2px 0 0;font-size:1.35rem}
+.admin-login-help{color:var(--mut);font-size:.9rem;margin:8px 0 16px}
+.admin-login-card button{margin-top:10px}
+.admin-login-note{font-size:.78rem;color:var(--mut);background:var(--chip);border-radius:12px;padding:11px 13px;margin-top:13px}
 
 </style>
   <script type="module" src="./src/native-reminders.js"></script>
@@ -249,9 +266,9 @@ details ul{line-height:1.65}
 </ul>
 </details>
 
-<div class="tabs hide" id="tabs" role="tablist">
+<div class="tabs" id="tabs" role="tablist">
 <button id="tabS" role="tab" onclick="showTab('student')">Student</button>
-<button id="tabA" role="tab" class="off" onclick="showTab('admin')">Admin</button>
+<button id="tabA" role="tab" class="off" onclick="showTab('admin')">Admin Login</button>
 </div>
 
 <!-- STUDENT -->
@@ -289,19 +306,30 @@ details ul{line-height:1.65}
 <input type="time" id="leaveTime">
 <div class="row"><button onclick="setTime()">Save time</button><button class="sec" onclick="clearTime()">Remove time</button></div>
 <div class="sound-panel">
-  <div class="sound-title"><span>🔔 Alarm ringtone</span><span class="sound-tag">CUSTOMISE</span></div>
-  <label for="alarmTone">Choose the sound for your reminders</label>
+  <div class="sound-title"><span>🔔 Alarm sounds</span><span class="sound-tag">CUSTOMISE</span></div>
+  <label for="alarmTone">Choose a built-in reminder ringtone</label>
   <div class="row sound-controls">
     <select id="alarmTone" onchange="changeAlarmTone()">
       <option value="classic">Classic Bell</option>
       <option value="digital">Digital Beep</option>
       <option value="double">Double Chime</option>
       <option value="gentle">Gentle Chime</option>
-      <option value="custom">My Custom Tone</option>
+      <option value="custom">Hostel Original</option>
+      <option value="uploaded" disabled>My uploaded alarm (while app is open)</option>
     </select>
     <button class="sec" type="button" onclick="previewAlarmTone()">▶ Preview</button>
   </div>
-  <p class="note">Choose and preview your preferred ringtone. Your selection is saved on this phone and used for future locked-screen reminders.</p>
+  <div class="custom-sound-box">
+    <label for="customAlarmFile">Or choose your own alarm sound</label>
+    <input id="customAlarmFile" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" onchange="saveCustomAlarm(this.files && this.files[0])">
+    <div class="custom-sound-name" id="customAlarmName">No personal alarm uploaded on this phone.</div>
+    <div class="custom-sound-actions">
+      <button class="sec" type="button" onclick="selectUploadedAlarm()" id="useCustomAlarmBtn" disabled>Use my uploaded sound</button>
+      <button class="sec" type="button" onclick="previewCustomAlarm()" id="previewCustomAlarmBtn" disabled>▶ Preview my sound</button>
+      <button class="sec" type="button" onclick="removeCustomAlarm()" id="removeCustomAlarmBtn" disabled>Remove</button>
+    </div>
+  </div>
+  <p class="note">Built-in ringtones are used for scheduled lock-screen notifications. Your uploaded MP3/WAV/M4A/OGG file is saved on this phone and can be previewed or used by alarms while the app is open. For a custom sound in locked-screen notifications, the sound must be bundled into a new native app build.</p>
   <p class="msg" id="soundMsg" aria-live="polite"></p>
 </div>
 <button class="sec" onclick="testAlarm()">Test selected alarm sound</button>
@@ -339,12 +367,17 @@ details ul{line-height:1.65}
 
 <!-- ADMIN -->
 <div id="adminView" class="hide">
-<div class="card" id="pinCard">
-<h2 id="pinTitle">Admin login</h2>
-<label for="pin">PIN (numbers only)</label>
-<input type="password" id="pin" inputmode="numeric" placeholder="PIN" maxlength="12">
-<button onclick="adminLogin()">Enter</button>
+<div class="card admin-login-card" id="pinCard">
+<div class="admin-login-top">
+  <div class="admin-login-icon" aria-hidden="true">🔐</div>
+  <div><div class="admin-login-kicker">WARDEN ACCESS</div><h2 id="pinTitle">Admin login</h2></div>
+</div>
+<p class="admin-login-help" id="pinHelp">Sign in to open the hostel admin dashboard.</p>
+<label for="pin">Admin PIN (4–12 digits)</label>
+<input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin PIN" maxlength="12">
+<button id="adminLoginButton" onclick="adminLogin()">Sign in to dashboard</button>
 <p class="msg" id="pinMsg" aria-live="polite"></p>
+<div class="admin-login-note" id="adminPinNote">First time on this device? The warden can create a PIN here. This PIN is stored on this device only; it is not a shared Firebase account.</div>
 </div>
 <div class="card hide" id="dash">
 <h2>Hostel dashboard</h2>
@@ -679,29 +712,37 @@ function applyReminder(s,r){
 }
 
 /* ---------- alarm sound + keep screen awake ---------- */
-let actx=null,wl=null,alarmT=null;
+let actx=null,wl=null,alarmT=null,alarmAudio=null,alarmAudioUrl=null,alarmRun=0;
 function unlockAudio(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}
 }
-function beep(){
+async function beep(){
+  stopAlarm();
+  const run=alarmRun;
   try{
-    if(!actx)return;
-    stopAlarm();
-    let n=0;
-    const ring=()=>{
-      [0,.25,.5].forEach(t=>{
-        const o=actx.createOscillator(),g=actx.createGain();
-        o.type="square";o.frequency.value=880;
-        o.connect(g);g.connect(actx.destination);
-        g.gain.value=.2;
-        o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.15);
-      });
-      if(++n>=8)stopAlarm();
-    };
-    ring();alarmT=setInterval(ring,1200);
-  }catch(e){}
+    let src;
+    if(currentToneId()==="uploaded"){
+      const saved=await loadCustomAlarm();
+      if(!saved||!saved.blob)throw new Error("No uploaded sound is saved on this phone.");
+      alarmAudioUrl=URL.createObjectURL(saved.blob);src=alarmAudioUrl;
+    }else{
+      const tone=HOSTEL_TONES[currentToneId()]||HOSTEL_TONES.classic;
+      src="./"+tone.file;
+    }
+    if(run!==alarmRun){if(alarmAudioUrl){URL.revokeObjectURL(alarmAudioUrl);alarmAudioUrl=null}return}
+    alarmAudio=new Audio(src);alarmAudio.volume=.95;alarmAudio.loop=true;
+    await alarmAudio.play();
+    alarmT=setTimeout(stopAlarm,18000);
+  }catch(e){
+    // Audio playback can be blocked until the user has interacted with this phone.
+  }
 }
-function stopAlarm(){if(alarmT){clearInterval(alarmT);alarmT=null}}
+function stopAlarm(){
+  alarmRun++;
+  if(alarmT){clearTimeout(alarmT);alarmT=null}
+  if(alarmAudio){try{alarmAudio.pause();alarmAudio.currentTime=0}catch(e){}alarmAudio=null}
+  if(alarmAudioUrl){try{URL.revokeObjectURL(alarmAudioUrl)}catch(e){}alarmAudioUrl=null}
+}
 async function keepAwake(){
   try{
     if("wakeLock" in navigator&&!wl){
@@ -724,42 +765,125 @@ const HOSTEL_TONES={
   digital:{label:"Digital Beep",file:"hostel_digital.wav"},
   double:{label:"Double Chime",file:"hostel_double_chime.wav"},
   gentle:{label:"Gentle Chime",file:"hostel_gentle.wav"},
-  custom:{label:"My Custom Tone",file:"hostel_custom.wav"}
+  custom:{label:"Hostel Original",file:"hostel_custom.wav"}
 };
-let previewToneAudio=null;
-function currentToneId(){
-  const chosen=$("alarmTone")&&$("alarmTone").value||localStorage.getItem("hostelAlarmTone")||"classic";
-  return Object.prototype.hasOwnProperty.call(HOSTEL_TONES,chosen)?chosen:"classic";
+const CUSTOM_SOUND_DB="HostelPowerAlarmSounds",CUSTOM_SOUND_STORE="sounds",CUSTOM_SOUND_KEY="personal-alarm";
+let previewToneAudio=null,previewToneUrl=null;
+function openCustomSoundDb(){
+  return new Promise((resolve,reject)=>{
+    if(!("indexedDB" in window)){reject(new Error("This browser does not support saved audio files."));return}
+    const req=indexedDB.open(CUSTOM_SOUND_DB,1);
+    req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(CUSTOM_SOUND_STORE))db.createObjectStore(CUSTOM_SOUND_STORE)};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Could not open local sound storage."));
+  });
 }
-function previewAlarmTone(){
-  const tone=HOSTEL_TONES[currentToneId()];
+async function saveCustomAlarm(file){
+  if(!file)return;
+  const allowed=/\.(mp3|wav|m4a|aac|ogg)$/i.test(file.name||"")||String(file.type||"").startsWith("audio/");
+  if(!allowed){say("soundMsg","Choose an MP3, WAV, M4A, AAC or OGG audio file.","bad");$("customAlarmFile").value="";return}
+  if(file.size>10*1024*1024){say("soundMsg","Please choose an audio file smaller than 10 MB.","bad");$("customAlarmFile").value="";return}
   try{
-    if(previewToneAudio){previewToneAudio.pause();previewToneAudio.currentTime=0}
-    previewToneAudio=new Audio("./"+tone.file);
-    previewToneAudio.volume=.9;
-    previewToneAudio.play().catch(()=>say("soundMsg","Tap Preview again to play the sound on this phone.","warn"));
-    say("soundMsg","Previewing: "+tone.label,"ok");
-  }catch(e){say("soundMsg","Could not play this preview on the current device.","warn")}
+    const db=await openCustomSoundDb();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(CUSTOM_SOUND_STORE,"readwrite");tx.objectStore(CUSTOM_SOUND_STORE).put({blob:file,name:file.name,type:file.type||"audio/*",savedAt:Date.now()},CUSTOM_SOUND_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save the sound."));});
+    db.close();
+    try{localStorage.setItem("hostelUseUploadedSound","1")}catch(e){}
+    const picker=$("alarmTone"),opt=picker&&picker.querySelector('option[value="uploaded"]');
+    if(opt){opt.disabled=false;opt.textContent="My uploaded alarm (while app is open)";picker.value="uploaded"}
+    renderCustomAlarmStatus(file.name);
+    say("soundMsg","✅ Your sound is saved on this phone and selected for alarms while the app is open. Preview it to check.","ok");
+  }catch(e){say("soundMsg","Could not save this sound on the phone: "+(e.message||e),"bad")}
+}
+async function loadCustomAlarm(){
+  const db=await openCustomSoundDb();
+  return await new Promise((resolve,reject)=>{const tx=db.transaction(CUSTOM_SOUND_STORE,"readonly"),req=tx.objectStore(CUSTOM_SOUND_STORE).get(CUSTOM_SOUND_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error("Could not load the saved sound."));tx.oncomplete=()=>db.close();});
+}
+async function deleteCustomAlarm(){
+  const db=await openCustomSoundDb();
+  await new Promise((resolve,reject)=>{const tx=db.transaction(CUSTOM_SOUND_STORE,"readwrite");tx.objectStore(CUSTOM_SOUND_STORE).delete(CUSTOM_SOUND_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not remove the sound."));});db.close();
+}
+function renderCustomAlarmStatus(name){
+  const has=!!name;
+  if($("customAlarmName"))$("customAlarmName").textContent=has?"Saved on this phone: "+name:"No personal alarm uploaded on this phone.";
+  ["useCustomAlarmBtn","previewCustomAlarmBtn","removeCustomAlarmBtn"].forEach(id=>{if($(id))$(id).disabled=!has});
+  const opt=$("alarmTone")&&$("alarmTone").querySelector('option[value="uploaded"]');
+  if(opt){opt.disabled=!has;if(has)opt.textContent="My uploaded alarm (while app is open)"}
+}
+function stopTonePreview(){if(previewToneAudio){try{previewToneAudio.pause();previewToneAudio.currentTime=0}catch(e){}previewToneAudio=null}if(previewToneUrl){try{URL.revokeObjectURL(previewToneUrl)}catch(e){}previewToneUrl=null}}
+async function previewCustomAlarm(){
+  try{
+    const saved=await loadCustomAlarm();if(!saved||!saved.blob){say("soundMsg","Upload your own sound first.","warn");return}
+    stopTonePreview();previewToneUrl=URL.createObjectURL(saved.blob);previewToneAudio=new Audio(previewToneUrl);previewToneAudio.volume=.95;
+    previewToneAudio.onended=()=>stopTonePreview();
+    await previewToneAudio.play();say("soundMsg","Playing your uploaded alarm: "+saved.name,"ok");
+  }catch(e){say("soundMsg","Could not play your uploaded sound. Try another MP3 or WAV file.","warn")}
+}
+function selectUploadedAlarm(){
+  const picker=$("alarmTone"),opt=picker&&picker.querySelector('option[value="uploaded"]');
+  if(!opt||opt.disabled){say("soundMsg","Upload your own alarm sound first.","warn");return}
+  try{localStorage.setItem("hostelUseUploadedSound","1")}catch(e){}
+  picker.value="uploaded";changeAlarmTone();
+}
+async function removeCustomAlarm(){
+  try{
+    await deleteCustomAlarm();try{localStorage.removeItem("hostelUseUploadedSound")}catch(e){}
+    const picker=$("alarmTone");if(picker&&picker.value==="uploaded")picker.value=localStorage.getItem("hostelAlarmTone")||"classic";
+    if($("customAlarmFile"))$("customAlarmFile").value="";
+    renderCustomAlarmStatus("");say("soundMsg","Your uploaded alarm has been removed from this phone.","ok");
+  }catch(e){say("soundMsg","Could not remove the saved sound: "+(e.message||e),"bad")}
+}
+function currentToneId(){
+  const chosen=$("alarmTone")&&$("alarmTone").value;
+  if(chosen==="uploaded")return "uploaded";
+  const saved=chosen||localStorage.getItem("hostelAlarmTone")||"classic";
+  return Object.prototype.hasOwnProperty.call(HOSTEL_TONES,saved)?saved:"classic";
+}
+async function previewAlarmTone(){
+  const id=currentToneId();
+  if(id==="uploaded"){await previewCustomAlarm();return}
+  const tone=HOSTEL_TONES[id]||HOSTEL_TONES.classic;
+  try{
+    stopTonePreview();previewToneAudio=new Audio("./"+tone.file);previewToneAudio.volume=.9;
+    await previewToneAudio.play();say("soundMsg","Previewing: "+tone.label,"ok");
+  }catch(e){say("soundMsg","Tap Preview again to play the sound on this phone.","warn")}
 }
 async function changeAlarmTone(){
-  const id=currentToneId(),tone=HOSTEL_TONES[id];
-  try{localStorage.setItem("hostelAlarmTone",id)}catch(e){}
-  if(previewToneAudio){previewToneAudio.pause();previewToneAudio=null}
+  const id=currentToneId();
+  if(id==="uploaded"){
+    const saved=await loadCustomAlarm().catch(()=>null);
+    if(!saved||!saved.blob){say("soundMsg","Upload your own alarm sound first.","warn");return}
+    try{localStorage.setItem("hostelUseUploadedSound","1")}catch(e){}
+    stopTonePreview();
+    const nativeTone=HOSTEL_TONES[localStorage.getItem("hostelAlarmTone")||"classic"]||HOSTEL_TONES.classic;
+    const s=find(me);
+    if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative&&s&&s.leaveTime){
+      const result=await window.HostelNativeReminders.schedule(s);
+      say("soundMsg",result.ok?"Your uploaded sound is selected for alarms while Hostel Power is open. Locked-screen notifications will use the built-in "+nativeTone.label+" sound.":(result.message||"Custom sound saved. Native notifications use the built-in tone."),result.ok?"ok":"warn");
+    }else say("soundMsg","Your uploaded sound will play for alarms while the app is open. Locked-screen notifications use the built-in "+nativeTone.label+" sound.","ok");
+    return;
+  }
+  const tone=HOSTEL_TONES[id]||HOSTEL_TONES.classic;
+  try{localStorage.setItem("hostelAlarmTone",id);localStorage.setItem("hostelUseUploadedSound","0")}catch(e){}
+  stopTonePreview();
   const s=find(me);
   if(window.HostelNativeReminders&&window.HostelNativeReminders.isNative&&s&&s.leaveTime){
     try{
       const result=await window.HostelNativeReminders.schedule(s);
       if(result.ok&&roomHasBothOff(s))await window.HostelNativeReminders.cancelToday(s.key);
-      say("soundMsg",result.ok?"✅ "+tone.label+" selected. Your scheduled reminders have been updated.":(result.message||"Tone saved. Enable phone alarms to apply it."),result.ok?"ok":"warn");
+      say("soundMsg",result.ok?"✅ "+tone.label+" selected for phone reminders.":(result.message||"Tone saved. Enable phone alarms to apply it."),result.ok?"ok":"warn");
       return;
     }catch(e){say("soundMsg","Tone saved, but reminders could not be refreshed. Tap Enable alarms on this phone.","warn");return}
   }
-  say("soundMsg",tone.label+" selected for your next scheduled reminders. Tap Preview to hear it.","ok");
+  say("soundMsg",tone.label+" selected for your next reminders. Tap Preview to hear it.","ok");
 }
-function initAlarmTonePicker(){
+async function initAlarmTonePicker(){
   const picker=$("alarmTone");if(!picker)return;
-  let saved="classic";try{saved=localStorage.getItem("hostelAlarmTone")||"classic"}catch(e){}
-  picker.value=Object.prototype.hasOwnProperty.call(HOSTEL_TONES,saved)?saved:"classic";
+  let saved="classic",useUploaded=false;try{saved=localStorage.getItem("hostelAlarmTone")||"classic";useUploaded=localStorage.getItem("hostelUseUploadedSound")==="1"}catch(e){}
+  if(!Object.prototype.hasOwnProperty.call(HOSTEL_TONES,saved))saved="classic";
+  let custom=null;try{custom=await loadCustomAlarm()}catch(e){}
+  renderCustomAlarmStatus(custom&&custom.name||"");
+  const opt=picker.querySelector('option[value="uploaded"]');if(opt&&custom&&custom.blob)opt.disabled=false;
+  picker.value=(useUploaded&&custom&&custom.blob)?"uploaded":saved;
+  if(useUploaded&&(!custom||!custom.blob)){try{localStorage.removeItem("hostelUseUploadedSound")}catch(e){}}
 }
 
 async function testAlarm(){
@@ -1159,7 +1283,11 @@ window.addEventListener("hostel-native-resume",()=>{setTimeout(()=>refreshNative
 /* ---------- admin ---------- */
 function initAdmin(){
   const has=!!store.get("hostelPin","");
-  $("pinTitle").textContent=has?"Admin login":"Create an admin PIN (4 to 12 digits)";
+  $("pinTitle").textContent=has?"Admin login":"Set up admin access";
+  $("pinHelp").textContent=has?"Enter the admin PIN saved on this device to open the warden dashboard.":"First-time setup: the warden creates a 4–12 digit PIN on this device. Keep it private.";
+  $("adminLoginButton").textContent=has?"Sign in to dashboard":"Create admin PIN";
+  $("adminPinNote").textContent="Security note: this PIN is stored only in this browser/app on this device. It is a convenient local gate, not central Firebase Authentication. Do not use it as a high-security account password.";
+  $("tabA").textContent=adminOn?"Admin Dashboard":"Admin Login";
   $("pinCard").classList.toggle("hide",adminOn);
   $("dash").classList.toggle("hide",!adminOn);
   if(adminOn){renderAdmin();const granted=adminNotificationAllowed();updateAdminNotificationUI(granted,granted?"✅ Admin notifications are allowed on this device.":"Enable admin alerts to be notified when a room appliance is ON.");}
@@ -1311,12 +1439,12 @@ if(!storageOK)$("storeWarn").classList.remove("hide");
 startCloud();
 initAlarmTonePicker();
 rollover();renderStudent(true);
-/* Admin is hidden from students. Open the page once with #admin on the end (on the warden's phone only) to unlock it. */
+/* The Admin Login entry is visible in the app. Dashboard content remains behind the admin PIN screen. */
 function unlockAdmin(){
-  if(location.hash==="#admin")store.set("hostelAdminDevice",true);
-  if(store.get("hostelAdminDevice",false)){
-    $("tabs").classList.remove("hide");
-    if(location.hash==="#admin"){showTab("admin");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+  $("tabs").classList.remove("hide");
+  if(location.hash==="#admin"){
+    showTab("admin");
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
   }
 }
 unlockAdmin();window.addEventListener("hashchange",unlockAdmin);

@@ -1,5 +1,5 @@
 // Service worker: makes the app work offline and handles taps on notifications
-const CACHE = "hostel-power-github-pages-web-v8-admin-alerts";
+const CACHE = "hostel-power-github-pages-web-v10-custom-upload-alarm";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./firebase-config.js", "./hostel_classic.wav", "./hostel_digital.wav", "./hostel_double_chime.wav", "./hostel_gentle.wav", "./hostel_custom.wav"];
 
 self.addEventListener("install", e => {

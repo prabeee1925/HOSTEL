@@ -1,8 +1,8 @@
 {
   "name": "hostel-power-mobile",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Hostel Power Android and iOS app with native scheduled reminders, ringtone selection, and a planned (not yet connected) hardware proof-of-concept flow",
+  "description": "Hostel Power Android and iOS app with native reminders, built-in and uploaded in-app alarm sounds, admin alerts, and planned hardware integration",
   "scripts": {
     "build": "vite build",
     "android:add": "cap add android && node scripts/patch-android-manifest.cjs",

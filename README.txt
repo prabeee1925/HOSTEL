@@ -120,3 +120,14 @@ TECHNICAL NOTES
 - The same WAV files are also in public/ for previews and offline use. The script scripts/patch-ios-sounds.cjs also adds them to the iOS app target's Copy Bundle Resources phase, where iOS system notifications can find them.
 - iOS uses Apple's local notification system through Capacitor. No Calendar import is used.
 - For current platform requirements, consult the official Capacitor Local Notifications and Android alarm documentation.
+
+ALARM SOUND OPTIONS
+- Five built-in tones are included: Classic Bell, Digital Beep, Double Chime, Gentle Chime and Hostel Original.
+- A student can upload an MP3, WAV, M4A, AAC or OGG file (up to 10 MB). The personal file is saved in this phone's local IndexedDB storage and can be previewed/used by alarms while the app is open.
+- For locked-screen native notifications, Android/iPhone use one of the bundled built-in tones. A personal sound must be added to the native app bundle and the app rebuilt to use it as a system notification sound; uploading a file after installation does not change the native notification sound.
+
+
+ADMIN LOGIN SCREEN UPDATE
+- The Admin Login tab is now visible directly on the app's main screen; no #admin URL or hidden-device unlock step is needed.
+- Tap Admin Login to see the warden PIN sign-in screen. On first use on a device, the warden creates a 4–12 digit PIN; later access on that same device uses the saved PIN.
+- IMPORTANT: this is the project's existing device-local PIN gate, not Firebase Authentication. It is not a central account and does not securely protect admin access across different phones. For production use, configure Firebase Authentication plus server-enforced admin authorization.
