@@ -372,12 +372,13 @@ details ul{line-height:1.65}
   <div class="admin-login-icon" aria-hidden="true">🔐</div>
   <div><div class="admin-login-kicker">WARDEN ACCESS</div><h2 id="pinTitle">Admin login</h2></div>
 </div>
-<p class="admin-login-help" id="pinHelp">Sign in to open the hostel admin dashboard.</p>
-<label for="pin">Admin PIN (4–12 digits)</label>
-<input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="Enter admin PIN" maxlength="12">
-<button id="adminLoginButton" onclick="adminLogin()">Sign in to dashboard</button>
+<p class="admin-login-help" id="pinHelp">Enter the one shared admin PIN created by the first admin. The same PIN is required on every device.</p>
+<label for="pin">Shared Admin PIN (4–12 digits)</label>
+<input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="Enter the shared admin PIN" maxlength="12">
+<button id="adminLoginButton" onclick="adminLogin()">Sign in with shared PIN</button>
+<button class="sec" id="adminSetupButton" onclick="createFirstAdmin()">First admin: create the shared PIN (one time)</button>
 <p class="msg" id="pinMsg" aria-live="polite"></p>
-<div class="admin-login-note" id="adminPinNote">First time on this device? The warden can create a PIN here. This PIN is stored on this device only; it is not a shared Firebase account.</div>
+<div class="admin-login-note" id="adminPinNote">The first admin creates one shared PIN using Firebase Authentication. After that, other PINs are incorrect and the PIN cannot be replaced from this screen.</div>
 </div>
 <div class="card hide" id="dash">
 <h2>Hostel dashboard</h2>
@@ -454,6 +455,7 @@ details ul{line-height:1.65}
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="./firebase-config.js" onerror="console.warn('firebase-config.js could not be loaded; using the configuration bundled with Hostel Power.')"></script>
 <script>
@@ -500,7 +502,7 @@ const studentKey=(name,room)=>norm(room)+"::"+normName(name); // each student ha
 const MAX_ROOM_MEMBERS=10; // supports rooms with up to 10 students
 const roomKeyOf=k=>String(k).includes("::")?String(k).split("::",1)[0]:norm(String(k));
 /* ---------- shared online database (Firebase Firestore) ---------- */
-let db=null,cloudReady=false,meLoaded=false,unsubMe=null,unsubAdmin=null,adminListening=false;
+let db=null,auth=null,cloudReady=false,meLoaded=false,unsubMe=null,unsubAdmin=null,adminListening=false;
 let adminAlertBusy=new Set();
 let adminPermissionChecked=false,adminPermissionGranted=false;
 const CLOUD=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.projectId&&!/PASTE/.test(window.FIREBASE_CONFIG.projectId);
@@ -597,7 +599,7 @@ function startCloud(){
   if(!CLOUD()){w.textContent="Firebase settings are missing from this build. Use the latest Hostel Power ZIP and deploy its index.html file.";w.classList.remove("hide");return}
   if(!window.firebase || typeof firebase.firestore!=="function"){w.textContent="Firebase SDK did not load. Connect to the internet, allow access to www.gstatic.com, then reload Hostel Power.";w.classList.remove("hide");return}
   try{
-    firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore();
+    firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore();auth=(typeof firebase.auth==="function")?firebase.auth():null;
     try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
     cloudReady=true;listenMe();
   }catch(e){cloudFail(e)}
@@ -1280,27 +1282,46 @@ async function refreshNativeAlarms(){
 }
 window.addEventListener("hostel-native-resume",()=>{setTimeout(()=>refreshNativeAlarms(),1200)});
 
-/* ---------- admin ---------- */
+/* ---------- shared admin PIN (Firebase Authentication) ---------- */
+// One fixed Firebase Auth identity stores the one-time shared warden PIN across all devices.
+// The actual PIN is never written to localStorage or Firestore.
+const ADMIN_AUTH_EMAIL = "hostel-power-admin@hostel-2c6da.firebaseapp.com";
+const adminAuthPassword = pin => "HostelPower-Warden-v1::" + pin + "::shared-login";
 function initAdmin(){
-  const has=!!store.get("hostelPin","");
-  $("pinTitle").textContent=has?"Admin login":"Set up admin access";
-  $("pinHelp").textContent=has?"Enter the admin PIN saved on this device to open the warden dashboard.":"First-time setup: the warden creates a 4–12 digit PIN on this device. Keep it private.";
-  $("adminLoginButton").textContent=has?"Sign in to dashboard":"Create admin PIN";
-  $("adminPinNote").textContent="Security note: this PIN is stored only in this browser/app on this device. It is a convenient local gate, not central Firebase Authentication. Do not use it as a high-security account password.";
+  $("pinTitle").textContent="Admin login";
+  $("pinHelp").textContent="Enter the one shared admin PIN created by the first admin. Every admin device must use exactly the same PIN.";
+  $("adminLoginButton").textContent="Sign in with shared PIN";
+  const setup=$("adminSetupButton");
+  if(setup) setup.classList.toggle("hide",!!store.get("hostelAdminSetupDone",false));
+  $("adminPinNote").textContent="First admin only: create the shared PIN once. Firebase Authentication stores it centrally. Once created, setup cannot replace it; every different PIN will be rejected.";
   $("tabA").textContent=adminOn?"Admin Dashboard":"Admin Login";
   $("pinCard").classList.toggle("hide",adminOn);
   $("dash").classList.toggle("hide",!adminOn);
   if(adminOn){renderAdmin();const granted=adminNotificationAllowed();updateAdminNotificationUI(granted,granted?"✅ Admin notifications are allowed on this device.":"Enable admin alerts to be notified when a room appliance is ON.");}
 }
-function adminLogin(){
-  const p=$("pin").value.trim(),saved=store.get("hostelPin","");
-  if(!saved){
-    if(!/^\d{4,12}$/.test(p)){say("pinMsg","Use 4 to 12 digits.","bad");return}
-    store.set("hostelPin",p);adminOn=true;
-  }else if(p===saved)adminOn=true;
-  else{say("pinMsg","Wrong PIN.","bad");return}
-  $("pin").value="";say("pinMsg","","");
-  // Ask the warden for notification permission immediately after a successful PIN entry.
+function adminAuthError(e,mode){
+  const code=(e&&e.code)||"";
+  if(code==="auth/operation-not-allowed")return "Firebase setup needed: enable Email/Password in Firebase Console → Authentication → Sign-in method.";
+  if(code==="auth/email-already-in-use")return "The first admin has already created the shared PIN. Setup is locked. Enter that exact PIN to sign in.";
+  if(code==="auth/user-not-found")return mode==="setup"?"No shared admin account exists yet. Use the one-time first-admin setup.":"The shared admin PIN has not been created yet. The first warden must set it up once.";
+  if(code==="auth/invalid-credential"||code==="auth/invalid-login-credentials"||code==="auth/wrong-password")return mode==="setup"?"The shared admin account already exists or setup is unavailable. Use Sign in with the original shared PIN.":"Incorrect PIN. Only the exact shared PIN created by the first admin is accepted.";
+  if(code==="auth/too-many-requests")return "Too many attempts. Wait a while, then try the shared PIN again.";
+  if(code==="auth/network-request-failed")return "Could not reach Firebase Authentication. Check your internet connection and try again.";
+  if(code==="auth/weak-password")return "PIN setup failed. Please choose a different 4–12 digit PIN.";
+  return "Admin sign-in failed ("+(code||"unknown")+"). Check Firebase Authentication setup and try again.";
+}
+async function prepareAdminAuth(){
+  if(!auth)throw new Error("Firebase Authentication did not load. Check the Firebase Auth SDK and reload the app.");
+  if(firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence){
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+  }
+}
+async function finishAdminLogin(){
+  store.del("hostelPin"); // discard the old device-only PIN setting
+  store.set("hostelAdminSetupDone",true); // this device has verified the shared account
+  adminOn=true;
+  $("pin").value="";
+  say("pinMsg",""," ");
   const permissionTask=requestSystemNotificationPermission("admin");
   adminListen(true);initAdmin();
   Promise.resolve(permissionTask).then(granted=>{
@@ -1308,7 +1329,40 @@ function adminLogin(){
     if(granted)notifyAdminForCurrentOnRooms();
   });
 }
-function logoutAdmin(){adminOn=false;adminListen(false);initAdmin()}
+async function adminLogin(){
+  const p=$("pin").value.trim();
+  if(!/^\d{4,12}$/.test(p)){say("pinMsg","Enter the shared PIN using 4–12 digits.","bad");return;}
+  const btn=$("adminLoginButton");btn.disabled=true;
+  try{
+    await prepareAdminAuth();
+    await auth.signInWithEmailAndPassword(ADMIN_AUTH_EMAIL,adminAuthPassword(p));
+    await finishAdminLogin();
+  }catch(e){
+    const message=e&&e.message&&e.message.startsWith("Firebase Authentication did not load")?e.message:adminAuthError(e,"login");
+    say("pinMsg",message,"bad");
+  }finally{btn.disabled=false;}
+}
+async function createFirstAdmin(){
+  const p=$("pin").value.trim();
+  if(!/^\d{4,12}$/.test(p)){say("pinMsg","Choose a shared PIN using 4–12 digits.","bad");return;}
+  const btn=$("adminSetupButton");btn.disabled=true;
+  try{
+    await prepareAdminAuth();
+    await auth.createUserWithEmailAndPassword(ADMIN_AUTH_EMAIL,adminAuthPassword(p));
+    store.set("hostelAdminSetupDone",true);
+    await finishAdminLogin();
+  }catch(e){
+    const message=e&&e.message&&e.message.startsWith("Firebase Authentication did not load")?e.message:adminAuthError(e,"setup");
+    if(e&&e.code==="auth/email-already-in-use")store.set("hostelAdminSetupDone",true);
+    say("pinMsg",message,"bad");
+    initAdmin();
+  }finally{btn.disabled=false;}
+}
+async function logoutAdmin(){
+  adminOn=false;adminListen(false);
+  try{if(auth)await auth.signOut();}catch(e){}
+  initAdmin();
+}
 
 function roomStatus(members){
   if(!members.length)return "WAITING";

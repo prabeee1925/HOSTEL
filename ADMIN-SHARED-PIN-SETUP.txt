@@ -1,0 +1,36 @@
+HOSTEL POWER — SHARED ADMIN PIN SETUP
+
+WHAT CHANGED
+- The first warden creates one shared PIN exactly once.
+- The PIN is registered in Firebase Authentication, not saved in an individual browser or phone.
+- Every admin device must sign in using that same PIN.
+- Any different PIN is rejected as incorrect.
+- Trying the one-time setup button after the account exists will NOT replace the PIN; Firebase reports that the admin account already exists.
+- Logging out signs out the shared Firebase admin account on that device.
+
+ONE-TIME FIREBASE SETUP (PROJECT OWNER)
+1. Open Firebase Console and select project hostel-2c6da.
+2. Open Authentication → Get started (if not already enabled).
+3. Open Sign-in method.
+4. Enable Email/Password, then Save. Do not enable anonymous sign-in for admin access.
+5. Deploy the updated Hostel Power files.
+
+FIRST ADMIN
+1. Open Hostel Power and choose Admin Login.
+2. Enter a private 4–12 digit PIN.
+3. Press “First admin: create the shared PIN (one time)”.
+4. This creates the one shared warden identity in Firebase Authentication.
+5. Keep the PIN private and share it only with authorised wardens.
+
+ALL LATER ADMIN DEVICES
+1. Open Admin Login.
+2. Enter the exact same PIN.
+3. Press “Sign in with shared PIN”.
+4. Any other digits show “Incorrect PIN”. The setup action cannot replace an existing account.
+
+IMPORTANT
+- The web and native versions use the same Firebase project and fixed internal admin identity, so the PIN is shared across devices.
+- The PIN is transformed before it is sent to Firebase Authentication; it is not written in localStorage or Firestore.
+- Keep Firebase project ownership secure. If the PIN is forgotten, the Firebase project owner must reset/delete the admin Authentication user in Firebase Console and have the first admin set up a new one.
+- This shared PIN unlocks the admin interface. For strict production security, Firestore security rules must also enforce admin authorization; hiding a dashboard in client-side code alone is not a complete database security boundary.
+- Do not make Firestore publicly writable to make the app work.

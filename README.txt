@@ -127,7 +127,11 @@ ALARM SOUND OPTIONS
 - For locked-screen native notifications, Android/iPhone use one of the bundled built-in tones. A personal sound must be added to the native app bundle and the app rebuilt to use it as a system notification sound; uploading a file after installation does not change the native notification sound.
 
 
-ADMIN LOGIN SCREEN UPDATE
-- The Admin Login tab is now visible directly on the app's main screen; no #admin URL or hidden-device unlock step is needed.
-- Tap Admin Login to see the warden PIN sign-in screen. On first use on a device, the warden creates a 4–12 digit PIN; later access on that same device uses the saved PIN.
-- IMPORTANT: this is the project's existing device-local PIN gate, not Firebase Authentication. It is not a central account and does not securely protect admin access across different phones. For production use, configure Firebase Authentication plus server-enforced admin authorization.
+ADMIN LOGIN — SHARED PIN ACROSS DEVICES
+- The first warden creates one shared 4–12 digit PIN one time.
+- Firebase Authentication stores the shared admin identity; the PIN is not stored in localStorage or Firestore.
+- Every admin device signs in with the exact same PIN. Other digits are rejected.
+- The one-time setup button cannot overwrite an existing admin account.
+- Before first use, the Firebase project owner must enable Authentication → Sign-in method → Email/Password for project hostel-2c6da. Follow ADMIN-SHARED-PIN-SETUP.txt.
+- If the PIN is forgotten, the Firebase project owner must reset/delete the internal admin Authentication account before a new shared PIN can be created.
+- This shared PIN gates the dashboard; production Firestore security rules should also enforce admin privileges.
