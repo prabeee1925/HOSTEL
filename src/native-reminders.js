@@ -89,20 +89,20 @@ async function ensureAndroidChannel(tone = getTone()) {
   }
 }
 
-async function enable() {
-  if (!native) {
-    return { ok: false, message: 'Install the Android/iPhone app build to use device-scheduled alarms.' };
-  }
-
+async function requestDisplayPermission() {
+  if (!native) return { ok: false, message: 'Install the Android/iPhone app to request native notification permission.' };
   let permission = await LocalNotifications.checkPermissions();
-  if (permission.display !== 'granted') {
-    permission = await LocalNotifications.requestPermissions();
-  }
+  if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
   if (permission.display !== 'granted') {
     return { ok: false, message: 'Notifications are not allowed. Enable them in this app’s phone settings.' };
   }
-
   await ensureAndroidChannel();
+  return { ok: true, platform, message: 'Notification permission is enabled.' };
+}
+
+async function enable() {
+  const display = await requestDisplayPermission();
+  if (!display.ok) return display;
 
   if (platform === 'android') {
     try {
@@ -231,6 +231,34 @@ async function test() {
   return { ok: true, tone: tone.label };
 }
 
+async function notifyNow(title, body, tag = 'hostel-admin-alert') {
+  if (!native) return { ok: false, message: 'Native notifications are unavailable.' };
+  const permission = await LocalNotifications.checkPermissions();
+  if (permission.display !== 'granted') return { ok: false, message: 'Notification permission is not granted.' };
+  const tone = getTone();
+  const channelId = 'hostel_admin_alerts';
+  if (platform === 'android') {
+    try {
+      await LocalNotifications.createChannel({
+        id: channelId,
+        name: 'Hostel Power · Admin alerts',
+        description: 'Alerts when a room light or fan is reported ON.',
+        importance: 5, visibility: 1, vibration: true, sound: tone.resource
+      });
+    } catch { /* Existing Android channel settings are controlled by the user. */ }
+  }
+  const id = notificationId(`${tag}|${Date.now()}`);
+  const item = {
+    id, title, body,
+    schedule: { at: new Date(Date.now() + 800) },
+    extra: { adminAlert: true, tag }
+  };
+  if (platform === 'android') item.channelId = channelId;
+  if (platform === 'ios') item.sound = tone.file;
+  await LocalNotifications.schedule({ notifications: [item] });
+  return { ok: true };
+}
+
 if (native) {
   App.addListener('appStateChange', ({ isActive }) => {
     if (isActive) window.dispatchEvent(new Event('hostel-native-resume'));
@@ -243,6 +271,8 @@ window.HostelNativeReminders = {
   tones: Object.values(TONES).map(({ id, label, file }) => ({ id, label, file })),
   getToneId,
   enable,
+  requestDisplayPermission,
+  notifyNow,
   schedule,
   cancel,
   cancelToday,

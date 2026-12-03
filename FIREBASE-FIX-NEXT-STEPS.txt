@@ -1,0 +1,19 @@
+HOSTEL POWER — DATABASE CONNECTION FIX
+
+This update includes the Firebase web configuration directly inside index.html as a fallback. This fixes the case where the browser cannot find firebase-config.js and shows the old "check README" warning.
+
+DEPLOY THE CORRECT FILES
+1. Extract this ZIP.
+2. Open the hostel-power-native folder.
+3. If you deploy with Vite/GitHub Pages, run: npm install
+4. Then run: npm run build
+5. Publish the CONTENTS of the dist folder (not the hostel-power-native parent folder).
+6. Close the old Hostel Power tab completely, reopen the published link, and refresh once.
+
+READ THE NEW ERROR IF IT STILL FAILS
+- "Firebase SDK did not load": the device could not load Firebase's scripts from the internet.
+- "permission-denied": Firestore security rules are blocking the app.
+- "not-found": the Firestore database may not have been created for this Firebase project.
+- "unavailable": internet or Firebase service is unavailable.
+
+The config-path fallback is fixed in this ZIP, but a live Firebase connection cannot be confirmed until the hosted app is tested against the Firebase Console project. Keep database rules appropriately secured.

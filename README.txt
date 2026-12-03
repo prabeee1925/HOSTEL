@@ -60,7 +60,24 @@ A distributable iPhone app normally requires Apple signing and distribution (for
 
 PART D — UPDATING THE WEB VERSION
 The existing GitHub Pages website can still be built with: npm install && npm run build
-The deployable web files are in the dist folder. This web build remains useful for the admin/browser dashboard, but it does NOT gain native background alarms when opened in Safari/Chrome. The alarm feature requires the compiled Android/iOS app.
+The deployable web files are in the dist folder (deploy the CONTENTS of dist, not the source folder). This web build remains useful for the admin/browser dashboard, but it does NOT gain native background alarms when opened in Safari/Chrome. The alarm feature requires the compiled Android/iOS app.
+
+
+ADMIN ROOM-ON NOTIFICATIONS + PERMISSION SETUP
+- After the warden enters the correct Admin PIN, Hostel Power asks for notification permission on that device. The admin dashboard monitors Firestore room records and sends a system notification when a room's Light or Fan changes/is found ON. The alert identifies the room and the student recorded as the person who switched it ON.
+- The admin must sign in and leave the dashboard connected to receive live Firestore alerts. This version does not include a server-side push function, so it cannot notify an admin phone while the admin app/site is fully closed or disconnected. Always-on remote alerts require Firebase Cloud Messaging plus a trusted server/Cloud Function trigger and per-admin push registration.
+- Student registration/profile selection asks for notification permission. When a student saves a leaving time in the native app, Android/iPhone notification permission is checked again and Android exact-alarm access is requested if missing.
+- The operating system controls permissions. The app cannot silently set notifications or exact alarms to Allowed. A user must accept the notification prompt, and Android may require the user to turn on “Alarms & reminders” in system settings. If a permission was previously denied, re-enable it in the phone settings.
+- On GitHub Pages/browser, admin alerts can display as browser system notifications while the site is open and signed in. Background/local scheduled student alarms still require the installed native Android/iOS build. iOS web notifications require the site to be added to the Home Screen and permission granted by a user tap; a remote push server is needed for delivery while closed.
+
+FIREBASE CONNECTION FIX / TROUBLESHOOTING
+- The Firebase web configuration is embedded as a fallback inside index.html, so the app no longer depends on the separate firebase-config.js file loading from a relative URL.
+- The separate firebase-config.js files are still included in the project for reference and static hosting. The embedded fallback uses this project's existing web config: hostel-2c6da.
+- The app's service-worker cache version has been changed. After deploying, close every Hostel Power browser tab, reopen the hosted link, and refresh once so the updated page and service worker are loaded.
+- If the message now says "Firebase SDK did not load", the phone/browser cannot load the Firebase scripts from www.gstatic.com or has no internet connection.
+- If the message shows "permission-denied", the Firebase config has loaded, but Firestore security rules are blocking reads or writes. The Firebase project owner must configure appropriate access rules; do not make the database publicly writable as a quick fix.
+- If the message shows "not-found", open the Firebase Console for project hostel-2c6da and check that a Cloud Firestore database has been created.
+- I cannot verify your live Firebase Console settings from this source ZIP. This update fixes the app's fragile config-file loading path; a live registration test is still required.
 
 FIREBASE / ROOM LOGIC
 - Student example: Prabi, Room A-193.

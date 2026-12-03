@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hostel Power | Smart Electricity</title>
-<!-- GitHub Pages web build: Firebase config is embedded as fallback; native reminders run only in compiled mobile builds. -->
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="manifest" href="%BASE_URL%manifest.webmanifest">
 <meta name="theme-color" content="#172554">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hostel Power">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="%BASE_URL%icon-192.png">
 <style>
 :root{--bg:#eef2f7;--card:#fff;--tx:#1a2433;--mut:#5d6b7e;--bd:#c9d2de;--pri:#1769aa;--priH:#104c80;--ok:#1b7f3b;--warn:#a86d00;--bad:#c62828;--chip:#e8f1ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161f;--card:#1a2330;--tx:#e6ebf2;--mut:#9aa8bb;--bd:#33415a;--pri:#4a9be0;--priH:#6bb0ee;--ok:#5fd17f;--warn:#f0b43c;--bad:#ff7b7b;--chip:#243349}}
@@ -211,6 +210,7 @@ details ul{line-height:1.65}
 .admin-alert-panel .admin-permission-state{font-size:.78rem;font-weight:800;margin-top:5px}.admin-permission-state.good{color:var(--ok)}.admin-permission-state.bad{color:var(--bad)}.admin-permission-state.warn{color:var(--warn)}
 
 </style>
+  <script type="module" src="./src/native-reminders.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -793,7 +793,7 @@ function updateNotifUI(){
     btn.textContent="Enable / check phone alarms";btn.classList.remove("hide");
     if(install)install.classList.add("hide");
   }else{
-    st.textContent=("Notification" in window&&Notification.permission==="granted"?"✅ Browser notifications are enabled. ":"Browser notifications are not enabled yet. ")+"Admin alerts work while the dashboard is open; reliable locked-screen leaving alarms require the installed Android/iPhone app.";
+    st.textContent="Browser notifications can show reminders and admin alerts while the website is available. Reliable locked-screen leaving alarms require the installed Android/iPhone app.";
     btn.textContent="Enable notifications on this phone";btn.classList.remove("hide");
     if(install&&installEvt)install.classList.remove("hide");else if(install)install.classList.add("hide");
   }
