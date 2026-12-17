@@ -1,6 +1,6 @@
 // Service worker: makes the app work offline and handles taps on notifications
-const CACHE = "hostel-power-shared-admin-pin-v11";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./firebase-config.js", "./hostel_classic.wav", "./hostel_digital.wav", "./hostel_double_chime.wav", "./hostel_gentle.wav", "./hostel_custom.wav"];
+const CACHE = "hostel-power-shared-admin-pin-v12";
+const FILES = ["./", "./index.html", "./admin.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./firebase-config.js", "./hostel_classic.wav", "./hostel_digital.wav", "./hostel_double_chime.wav", "./hostel_gentle.wav", "./hostel_custom.wav"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

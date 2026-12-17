@@ -1,0 +1,2 @@
+STUDENT: open the main app URL. No Admin option is displayed.
+WARDEN: open /admin.html and sign in with the shared Admin PIN.

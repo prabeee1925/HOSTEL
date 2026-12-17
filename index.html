@@ -261,14 +261,13 @@ details ul{line-height:1.65}
 <li><b>Already switched OFF but forgot to mark it?</b> Press the green button <b>“I already switched both OFF”</b>. It is on your status box and on the alarm message.</li>
 <li><b>Room sharing:</b> ON is recorded under the student who turned it ON. When any member marks an appliance OFF, every member in that room sees it as OFF. The warden can mark the whole room OFF after checking it.</li>
 <li><b>Admin alerts:</b> When the admin is signed in and has allowed notifications, the dashboard sends a phone notification whenever a room appliance changes to ON. For alerts while the admin app/site is fully closed, a separate server push service is required and is not configured in this version.</li>
-<li><b>Hardware status:</b> The Hardware Integration section below shows the planned ESP32 connection. It is not connected yet; until then, ON/OFF choices are software records only.</li>
+<li><b>Sensor model:</b> The planned model uses one PIR motion sensor in each room, connected to an ESP32. It detects movement/room activity; it does not directly confirm whether a light or fan is electrically OFF.</li>
 <li>The browser-only website cannot guarantee locked-screen alarms. Use the installed Android/iPhone app and allow notifications; Android also needs the Alarms & reminders permission for exact timing.</li>
 </ul>
 </details>
 
 <div class="tabs" id="tabs" role="tablist">
 <button id="tabS" role="tab" onclick="showTab('student')">Student</button>
-<button id="tabA" role="tab" class="off" onclick="showTab('admin')">Admin Login</button>
 </div>
 
 <!-- STUDENT -->
@@ -440,17 +439,17 @@ details ul{line-height:1.65}
   </div>
 
   <div class="hardware-feedback">
-    <div class="hardware-feedback-line">Planned feedback: LDR light sensor + SW-420 vibration sensor → ESP32 → app</div>
-    <p>After hardware is connected, these sensors will provide basic feedback from the demonstration LED and fan. The app will then be extended to display the sensor-reported result.</p>
+    <div class="hardware-feedback-line">One PIR motion sensor per room → ESP32 → shared room status</div>
+    <p>The PIR sensor detects movement in the room. After a configured no-motion period, the app can flag the room as possibly empty and remind the student to check the light and fan. A PIR sensor cannot verify appliance power state; ON/OFF control and electrical feedback require separate, properly rated hardware.</p>
   </div>
 
   <div class="hardware-parts">
     <span>Planned beginner components</span>
     <div class="hardware-chips">
-      <span>ESP32</span><span>Low-voltage driver</span><span>LDR module</span><span>SW-420 module</span><span>LED + resistor</span><span>5V mini fan</span><span>Breadboard + wires</span><span>5V USB supply</span>
+      <span>ESP32</span><span>Low-voltage driver</span><span>One PIR motion sensor per room</span><span>LED + resistor</span><span>5V mini fan</span><span>Breadboard + wires</span><span>5V USB supply</span>
     </div>
   </div>
-  <p class="hardware-safety"><b>Current app status:</b> Student ON/OFF choices are saved as software records only. They do not switch a physical appliance or prove its real state yet. <b>Safety:</b> This plan is for a low-voltage college demonstration. Do not connect it to hostel mains wiring; real electrical installation must be handled by a qualified electrician.</p>
+  <p class="hardware-safety"><b>Current app status:</b> The PIR/ESP32 integration is planned and not connected. The current student ON/OFF choices remain software records only. <b>Safety:</b> This plan is for a low-voltage college demonstration. Do not connect it to hostel mains wiring; real electrical installation must be handled by a qualified electrician.</p>
 </section>
 </div>
 
@@ -1044,12 +1043,13 @@ function installApp(){
 }
 
 /* ---------- tabs ---------- */
+const isAdminPortal = /(^|\/)admin\.html$/i.test(location.pathname);
 function showTab(t){
   const a=t==="admin";
-  $("studentView").classList.toggle("hide",a);
+  $("studentView").classList.toggle("hide",a || isAdminPortal);
   $("adminView").classList.toggle("hide",!a);
-  $("tabS").classList.toggle("off",a);
-  $("tabA").classList.toggle("off",!a);
+  const studentTab=$("tabS");
+  if(studentTab)studentTab.classList.toggle("off",a);
   if(a)initAdmin();
 }
 
@@ -1294,7 +1294,6 @@ function initAdmin(){
   const setup=$("adminSetupButton");
   if(setup) setup.classList.toggle("hide",!!store.get("hostelAdminSetupDone",false));
   $("adminPinNote").textContent="First admin only: create the shared PIN once. Firebase Authentication stores it centrally. Once created, setup cannot replace it; every different PIN will be rejected.";
-  $("tabA").textContent=adminOn?"Admin Dashboard":"Admin Login";
   $("pinCard").classList.toggle("hide",adminOn);
   $("dash").classList.toggle("hide",!adminOn);
   if(adminOn){renderAdmin();const granted=adminNotificationAllowed();updateAdminNotificationUI(granted,granted?"✅ Admin notifications are allowed on this device.":"Enable admin alerts to be notified when a room appliance is ON.");}
@@ -1493,15 +1492,17 @@ if(!storageOK)$("storeWarn").classList.remove("hide");
 startCloud();
 initAlarmTonePicker();
 rollover();renderStudent(true);
-/* The Admin Login entry is visible in the app. Dashboard content remains behind the admin PIN screen. */
+/* Student pages contain no Admin entry. Wardens open the separate /admin.html portal. */
 function unlockAdmin(){
-  $("tabs").classList.remove("hide");
-  if(location.hash==="#admin"){
+  if(isAdminPortal){
+    $("tabs").classList.add("hide");
     showTab("admin");
-    try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  }else{
+    $("tabs").classList.remove("hide");
+    showTab("student");
   }
 }
-unlockAdmin();window.addEventListener("hashchange",unlockAdmin);
+unlockAdmin();
 ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{unlockAudio();keepAwake()},{passive:true}));
 setInterval(tick,5000);
 if(location.hash==="#quickoff"){if(find(me))quickOff();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}

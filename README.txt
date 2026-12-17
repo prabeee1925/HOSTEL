@@ -86,33 +86,18 @@ FIREBASE / ROOM LOGIC
 - Firebase config and room data structure are preserved from the prior project.
 
 
-HARDWARE INTEGRATION — PLANNED, NOT CONNECTED YET
-The hardware section in the app is a project/process preview only. This ZIP keeps the ringtone-enabled app and current Firebase/software features unchanged. It does NOT include ESP32 firmware, a physical circuit, or a live hardware connection. Until the next integration stage is completed, Light/Fan ON and OFF selections are software records; they do not operate or verify real appliances.
+HARDWARE INTEGRATION — SINGLE PIR SENSOR PER ROOM (PLANNED)
+The revised model uses one PIR motion sensor in each room, connected to an ESP32. The sensor/ESP32 is not connected to the app yet. Light/Fan ON and OFF selections remain software records; they do not operate or verify real appliances.
 
-BEGINNER PROOF-OF-CONCEPT FLOW
-1. Student presses Light ON/OFF or Fan ON/OFF in the Hostel Power app.
-2. Planned connection: the phone command is sent over Wi-Fi to an ESP32.
-3. The ESP32 controls low-voltage demonstration devices through a suitable driver module.
-4. A mini LED represents the room light and a 5V mini DC fan represents the room fan.
-5. Planned feedback: an LDR module observes the demo LED brightness and an SW-420 module detects demo fan vibration. The ESP32 can send this basic demonstration feedback back to the app after the integration code is added.
-
-BEGINNER COMPONENT LIST (PLANNED)
-- ESP32 development board
-- Suitable low-voltage driver module for the mini LED and 5V DC fan
-- LDR light-sensor module
-- SW-420 vibration-sensor module
-- LED and suitable resistor
-- 5V mini DC fan
-- Breadboard, jumper wires, and 5V USB power supply
-
-WHAT STILL NEEDS TO BE DONE
-- Build and test the low-voltage demonstration circuit.
-- Write and upload the ESP32 firmware.
-- Add the app-to-ESP32 command connection and the ESP32-to-app feedback connection.
-- Test the full control and feedback process with the physical demonstration devices.
+PLANNED FLOW
+1. One PIR sensor detects movement in each room.
+2. The room ESP32 sends motion/activity state over Wi-Fi to the shared database.
+3. The Student App shows the student's room activity and reminders.
+4. The separate Admin Portal shows room-wise activity and possible inactivity alerts.
+5. A no-motion delay may flag a room as “Possibly vacant”; it is not proof nobody is present.
 
 SENSOR LIMITATION
-The LDR measures brightness and the SW-420 detects vibration. They are simple proof-of-concept sensors; they do not directly measure electrical current and cannot prove the true electrical state of a real hostel appliance. Real appliance monitoring and switching require suitably rated, isolated equipment selected and installed by a qualified electrician. Do not connect this beginner circuit to 230V hostel wiring.
+A PIR detects movement, not appliance power. A stationary person may not trigger it, so use an inactivity delay and manual override. PIR alone cannot confirm whether a light or fan is ON/OFF. Real electrical installation must be handled by a qualified electrician. Do not connect this prototype to 230V hostel wiring.
 
 TECHNICAL NOTES
 - The app uses Capacitor 8 and @capacitor/local-notifications 8.3+.
@@ -135,3 +120,9 @@ ADMIN LOGIN — SHARED PIN ACROSS DEVICES
 - Before first use, the Firebase project owner must enable Authentication → Sign-in method → Email/Password for project hostel-2c6da. Follow ADMIN-SHARED-PIN-SETUP.txt.
 - If the PIN is forgotten, the Firebase project owner must reset/delete the internal admin Authentication account before a new shared PIN can be created.
 - This shared PIN gates the dashboard; production Firestore security rules should also enforce admin privileges.
+
+
+STUDENT / ADMIN ACCESS
+- Student interface: open index.html (or the main hosted app URL). There is no Admin tab or Admin option in the student interface.
+- Warden interface: open the separate admin.html page in the same hosting folder, then sign in with the shared Admin PIN.
+- After admin logout, the admin portal returns to its PIN login screen.
